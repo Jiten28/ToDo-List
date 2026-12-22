@@ -74,7 +74,7 @@ The app features an intuitive UI, persistence with `localStorage`, and responsiv
 - **Styling** → Tailwind CSS
 - **Icons** → Lucide React
 - **State Management** → React Context API + Hooks
-- **Testing** → Jest + React Testing Library
+- **Testing** → Vitest + React Testing Library
 - **Storage** → localStorage
 
 ---
@@ -83,9 +83,9 @@ The app features an intuitive UI, persistence with `localStorage`, and responsiv
 
 1. **Clone Repository**
    ```bash
-   git clone <your-repo-url>
-   cd todo-list
-````
+   git clone https://github.com/Jiten28/ToDo-List.git
+   cd ToDo-List
+   ```
 
 2. **Install Dependencies**
 
@@ -112,6 +112,7 @@ The app features an intuitive UI, persistence with `localStorage`, and responsiv
 * `TaskCard.test.jsx` → verifies task render (text, critical badge, deadline)
 * `PriorityBadge.test.jsx` → ensures priority badges display correctly
 * `FilterBar.test.jsx` → ensures search and filters render
+* `taskUtils.test.js` → checks date filters, search and sorting
 
 ---
 Demo Link: https://to-do-list-six-ecru-67.vercel.app
@@ -122,11 +123,3 @@ Demo Link: https://to-do-list-six-ecru-67.vercel.app
 🎓 B.Tech CSE (AIML), Malla Reddy Institute of Technology and Science
 🌐 https://jitenkumarportfolio.netlify.app
 
-```
-
----
-
-✅ This README is **submission-ready** and covers every required section.  
-
-👉 Do you also want me to **write a sample commit history plan** (like `feat: add FilterBar`, `feat: add PriorityBadge`, `feat: add sorting`), so your repo looks clean and professional when they check the commits?
-```

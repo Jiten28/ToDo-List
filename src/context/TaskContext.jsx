@@ -1,12 +1,28 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { getVisibleTasks } from "../utils/taskUtils";
+
+const STORAGE_KEY = "todoApp";
 
 const TaskContext = createContext();
 
-export function TaskProvider({ children }) {
-  const [tasks, setTasks] = useState(
-    JSON.parse(localStorage.getItem("todoApp")) || []
-  );
+function loadTasks() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
 
+export function TaskProvider({ children }) {
+  const [tasks, setTasks] = useState(loadTasks);
   const [filters, setFilters] = useState({
     search: "",
     priority: "all",
@@ -16,54 +32,84 @@ export function TaskProvider({ children }) {
   });
 
   useEffect(() => {
-    localStorage.setItem("todoApp", JSON.stringify(tasks));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    } catch (err) {
+      console.error("Could not save tasks", err);
+    }
   }, [tasks]);
 
-  const addTask = (text, priority, category, deadline, createdAt) => {
-    if (!text.trim()) return;
-    const newTask = {
-      id: Date.now(),
-      text,
-      priority,
-      category,
-      deadline: deadline || null,
-      createdAt: createdAt || new Date().toISOString(),
-      isComplete: false,
-    };
-    setTasks((prev) => [...prev, newTask]);
-  };
+  const addTask = useCallback((text, priority, category, deadline) => {
+    const trimmed = text.trim();
+    if (!trimmed) return false;
+    setTasks((prev) => [
+      ...prev,
+      {
+        id: Date.now(),
+        text: trimmed,
+        priority,
+        category,
+        deadline: deadline || null,
+        createdAt: new Date().toISOString(),
+        isComplete: false,
+      },
+    ]);
+    return true;
+  }, []);
 
-  const toggleComplete = (id) =>
-    setTasks((prev) =>
-      prev.map((t) =>
-        t.id === id ? { ...t, isComplete: !t.isComplete } : t
-      )
-    );
-
-  const deleteTask = (id) =>
-    setTasks((prev) => prev.filter((t) => t.id !== id));
-
-  const updateFilters = (updates) =>
-    setFilters((prev) => ({ ...prev, ...updates }));
-
-  const clearCompleted = () =>
-    setTasks((prev) => prev.filter((t) => !t.isComplete));
-
-  return (
-    <TaskContext.Provider
-      value={{
-        tasks,
-        addTask,
-        toggleComplete,
-        deleteTask,
-        filters,
-        updateFilters,
-        clearCompleted,
-      }}
-    >
-      {children}
-    </TaskContext.Provider>
+  const toggleComplete = useCallback(
+    (id) =>
+      setTasks((prev) =>
+        prev.map((t) => (t.id === id ? { ...t, isComplete: !t.isComplete } : t))
+      ),
+    []
   );
+
+  const deleteTask = useCallback(
+    (id) => setTasks((prev) => prev.filter((t) => t.id !== id)),
+    []
+  );
+
+  const clearCompleted = useCallback(
+    () => setTasks((prev) => prev.filter((t) => !t.isComplete)),
+    []
+  );
+
+  const updateFilters = useCallback(
+    (updates) => setFilters((prev) => ({ ...prev, ...updates })),
+    []
+  );
+
+  const visibleTasks = useMemo(
+    () => getVisibleTasks(tasks, filters),
+    [tasks, filters]
+  );
+
+  const value = useMemo(
+    () => ({
+      tasks,
+      visibleTasks,
+      filters,
+      addTask,
+      toggleComplete,
+      deleteTask,
+      clearCompleted,
+      updateFilters,
+    }),
+    [
+      tasks,
+      visibleTasks,
+      filters,
+      addTask,
+      toggleComplete,
+      deleteTask,
+      clearCompleted,
+      updateFilters,
+    ]
+  );
+
+  return <TaskContext.Provider value={value}>{children}</TaskContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useTasks = () => useContext(TaskContext);

@@ -1,23 +1,25 @@
-import React, { useMemo } from "react";
-import { useTasks } from "../context/TaskContext";
-import { filterByDateRange } from "../utils/dateUtils";
+import { useMemo } from "react";
 import { Search, Filter, SortAsc } from "lucide-react";
+import { useTasks } from "../context/TaskContext";
+import { CATEGORIES } from "../constants";
+
+const DATE_RANGES = [
+  ["all", "All"],
+  ["today", "Today"],
+  ["week", "This week"],
+  ["overdue", "Overdue"],
+];
 
 export default function FilterBar() {
-  const { tasks, filters, updateFilters, clearCompleted } = useTasks();
+  const { tasks, visibleTasks, filters, updateFilters, clearCompleted } =
+    useTasks();
 
-  const visibleCount = useMemo(() => {
-    let filtered = filterByDateRange(tasks, filters.dateRange);
-    if (filters.priority !== "all")
-      filtered = filtered.filter((t) => t.priority === filters.priority);
-    if (filters.category !== "all")
-      filtered = filtered.filter((t) => t.category === filters.category);
-    if (filters.search)
-      filtered = filtered.filter((t) =>
-        t.text.toLowerCase().includes(filters.search.toLowerCase())
-      );
-    return filtered.length;
-  }, [tasks, filters]);
+  // Built-in categories plus any custom ones in use
+  const categories = useMemo(() => {
+    const all = new Set([...CATEGORIES, ...tasks.map((t) => t.category)]);
+    if (filters.category !== "all") all.add(filters.category);
+    return [...all];
+  }, [tasks, filters.category]);
 
   return (
     <section className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between w-full">
@@ -26,6 +28,7 @@ export default function FilterBar() {
         <Search className="w-5 h-5 text-slate-700" />
         <input
           type="search"
+          aria-label="Search tasks"
           placeholder="Search tasks…"
           value={filters.search}
           onChange={(e) => updateFilters({ search: e.target.value })}
@@ -34,11 +37,12 @@ export default function FilterBar() {
       </div>
 
       {/* Filters + Sort */}
-      <div className="flex flex-wrap items-center gap-2 md:justify-end flex-1">
+      <div className="flex flex-wrap items-center gap-2 md:justify-end md:flex-[2]">
         <Filter className="w-5 h-5 text-slate-700 mr-1" />
 
         {/* Priority */}
         <select
+          aria-label="Filter by priority"
           value={filters.priority}
           onChange={(e) => updateFilters({ priority: e.target.value })}
           className="h-10 rounded-lg bg-white/70 px-3 outline-none"
@@ -52,22 +56,25 @@ export default function FilterBar() {
 
         {/* Category */}
         <select
+          aria-label="Filter by category"
           value={filters.category}
           onChange={(e) => updateFilters({ category: e.target.value })}
           className="h-10 rounded-lg bg-white/70 px-3 outline-none"
         >
           <option value="all">All categories</option>
-          <option value="General">General</option>
-          <option value="Work">Work</option>
-          <option value="Personal">Personal</option>
-          <option value="Study">Study</option>
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
         </select>
 
         {/* Date */}
-        {["all", "today", "week", "overdue"].map((r) => (
+        {DATE_RANGES.map(([r, label]) => (
           <button
             key={r}
             type="button"
+            aria-pressed={filters.dateRange === r}
             onClick={() => updateFilters({ dateRange: r })}
             className={`px-3 h-9 rounded-full text-sm font-medium transition ${
               filters.dateRange === r
@@ -75,13 +82,7 @@ export default function FilterBar() {
                 : "bg-white/70 hover:bg-white"
             }`}
           >
-            {r === "all"
-              ? "All"
-              : r === "today"
-              ? "Today"
-              : r === "week"
-              ? "This week"
-              : "Overdue"}
+            {label}
           </button>
         ))}
 
@@ -89,7 +90,8 @@ export default function FilterBar() {
         <div className="flex items-center gap-1">
           <SortAsc className="w-5 h-5 text-slate-700" />
           <select
-            value={filters.sortBy || "createdAt"}
+            aria-label="Sort by"
+            value={filters.sortBy}
             onChange={(e) => updateFilters({ sortBy: e.target.value })}
             className="h-10 rounded-lg bg-white/70 px-3 outline-none"
           >
@@ -101,13 +103,13 @@ export default function FilterBar() {
         </div>
 
         {/* Count + Clear */}
-        <span className="text-sm text-slate-700">{visibleCount} shown</span>
+        <span className="text-sm text-slate-700">{visibleTasks.length} shown</span>
         <button
           type="button"
           onClick={clearCompleted}
           className="px-3 h-9 rounded-full text-sm font-semibold bg-red-600 text-white hover:bg-red-700"
         >
-          Clear
+          Clear completed
         </button>
       </div>
     </section>
