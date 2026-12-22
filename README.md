@@ -39,6 +39,9 @@ The app features an intuitive UI, persistence with `localStorage`, and responsiv
 - **Persistence**
   - Tasks saved in **localStorage**, restored automatically on reload.
 
+- **Installable App (PWA)**
+  - Install on phone or desktop, and use it offline.
+
 ---
 
 ### 🛠️ Challenges Solved
